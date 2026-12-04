@@ -30,7 +30,10 @@ final readonly class ClassicServer
             require $maintenance;
         }
 
-        /** @var Application $app */
+        /**
+         * @psalm-suppress UnresolvableInclude The application root is only known at runtime.
+         * @var Application $app
+         */
         $app = require $this->basePath . '/bootstrap/app.php';
         $kernel = $app->make(Kernel::class);
 

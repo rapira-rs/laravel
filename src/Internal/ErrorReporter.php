@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rapira\Laravel\Internal;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Application;
 use Laravel\Octane\Stream;
@@ -33,7 +34,9 @@ final readonly class ErrorReporter
     public function debug(): bool
     {
         try {
-            return (bool) $this->app->make('config')->get('app.debug');
+            /** @var Config $config */
+            $config = $this->app->make('config');
+            return (bool) $config->get('app.debug');
         } catch (\Throwable) {
             return false;
         }

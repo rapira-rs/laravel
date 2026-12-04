@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rapira\Laravel\Octane;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Laravel\Octane\Contracts\StoppableClient;
@@ -26,11 +27,19 @@ final class SapiClient implements StoppableClient
 {
     private bool $stopped = false;
 
+    /**
+     * @return array{Request, RequestContext}
+     */
+    #[\Override]
     public function marshalRequest(RequestContext $context): array
     {
         return [Request::capture(), $context];
     }
 
+    /**
+     * @psalm-suppress ParamNameMismatch Renaming the parameter would break callers that pass it by name.
+     */
+    #[\Override]
     public function respond(RequestContext $context, OctaneResponse $octaneResponse): void
     {
         $response = $octaneResponse->response;
@@ -39,7 +48,7 @@ final class SapiClient implements StoppableClient
             && !$response instanceof StreamedResponse
             && !$response instanceof BinaryFileResponse
         ) {
-            $response->setContent($octaneResponse->outputBuffer . $response->getContent());
+            $response->setContent((string) $octaneResponse->outputBuffer . (string) $response->getContent());
         }
 
         SapiResponse::send($response);
@@ -48,9 +57,12 @@ final class SapiClient implements StoppableClient
         rapira_finish_request();
     }
 
+    #[\Override]
     public function error(\Throwable $e, Application $app, Request $request, RequestContext $context): void
     {
-        $this->reject($e, (bool) $app->make('config')->get('app.debug'));
+        /** @var Config $config */
+        $config = $app->make('config');
+        $this->reject($e, (bool) $config->get('app.debug'));
     }
 
     /**
@@ -74,6 +86,7 @@ final class SapiClient implements StoppableClient
      * Asked by Octane after a failure that may have left the application in a broken state: the loop
      * ends after the current request and the host starts the script afresh.
      */
+    #[\Override]
     public function stop(): void
     {
         $this->stopped = true;

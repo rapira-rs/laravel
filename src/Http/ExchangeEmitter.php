@@ -40,6 +40,7 @@ final class ExchangeEmitter
         private readonly int $chunkSize = self::DEFAULT_CHUNK_SIZE,
         private readonly int $streamBufferSize = 8192,
     ) {
+        /** @psalm-suppress DocblockTypeContradiction The range binds analysed callers only; others still get the exception. */
         if ($chunkSize < 1 || $streamBufferSize < 1) {
             throw new \InvalidArgumentException('Chunk and buffer sizes must be greater than zero.');
         }
@@ -66,12 +67,14 @@ final class ExchangeEmitter
             return;
         }
 
-        $this->emitBuffered($exchange, $response, $prefix . $response->getContent());
+        $this->emitBuffered($exchange, $response, $prefix . (string) $response->getContent());
     }
 
     /**
      * Answers with a plain-text error unless a head has already been committed: then the exchange is
      * left alone, and the host cuts the response once the exchange is released.
+     *
+     * @param int<100, 599> $status
      */
     public function emitError(Exchange $exchange, int $status, string $message): void
     {
@@ -84,6 +87,14 @@ final class ExchangeEmitter
             $exchange->writeBody($message);
         } catch (HeadAlreadyWrittenError|WorkDiscardedException) {
         }
+    }
+
+    /**
+     * The state `prepare()` leaves in a {@see BinaryFileResponse}, which it keeps to itself.
+     */
+    private static function fileState(BinaryFileResponse $response, string $property): mixed
+    {
+        return (new \ReflectionProperty(BinaryFileResponse::class, $property))->getValue($response);
     }
 
     private function emitBuffered(Exchange $exchange, Response $response, string $content): void
@@ -175,14 +186,14 @@ final class ExchangeEmitter
      */
     private function sendFile(Exchange $exchange, BinaryFileResponse $response): bool
     {
-        $reader = \Closure::bind(
-            static fn(BinaryFileResponse $r): array => [$r->offset, $r->maxlen, $r->deleteFileAfterSend, $r->tempFileObject],
-            null,
-            BinaryFileResponse::class,
-        );
-        /** @var array{int, int, bool, ?\SplTempFileObject} $state */
-        $state = $reader($response);
-        [$offset, $maxlen, $deleteAfterSend, $tempFile] = $state;
+        /** @var int $offset */
+        $offset = self::fileState($response, 'offset');
+        /** @var int $maxlen */
+        $maxlen = self::fileState($response, 'maxlen');
+        /** @var bool $deleteAfterSend */
+        $deleteAfterSend = self::fileState($response, 'deleteFileAfterSend');
+        /** @var \SplTempFileObject|null $tempFile */
+        $tempFile = self::fileState($response, 'tempFileObject');
 
         // A temporary file has no path to hand over, and a file deleted after sending must outlive the
         // host's read of it: PHP streams both. So does everything `sendContent()` would not send a file for.

@@ -4,6 +4,10 @@
     below resolve against the project root (where `composer psalm` runs) and Psalm loads the
     project's own vendor/autoload.php from there.
 -->
+<!--
+    loadLibraryPlugins is off: the bundled Laravel plugin boots an application from bootstrap/app.php or
+    orchestra/testbench, and a package has neither.
+-->
 <psalm
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
@@ -11,6 +15,7 @@
     errorLevel="1"
     resolveFromConfigFile="false"
     findUnusedCode="false"
+    loadLibraryPlugins="false"
     phpVersion="8.4"
 >
     <projectFiles>

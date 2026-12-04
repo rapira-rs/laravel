@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rapira\Laravel\Octane;
 
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Laravel\Octane\Contracts\StoppableClient;
@@ -33,11 +34,19 @@ final class ExchangeClient implements StoppableClient
         private readonly ExchangeEmitter $emitter,
     ) {}
 
+    /**
+     * @return array{Request, RequestContext}
+     */
+    #[\Override]
     public function marshalRequest(RequestContext $context): array
     {
         return [$this->requestFactory->create($this->exchange($context)), $context];
     }
 
+    /**
+     * @psalm-suppress ParamNameMismatch Renaming the parameter would break callers that pass it by name.
+     */
+    #[\Override]
     public function respond(RequestContext $context, OctaneResponse $octaneResponse): void
     {
         try {
@@ -52,9 +61,12 @@ final class ExchangeClient implements StoppableClient
         }
     }
 
+    #[\Override]
     public function error(\Throwable $e, Application $app, Request $request, RequestContext $context): void
     {
-        $this->reject($context, $e, (bool) $app->make('config')->get('app.debug'));
+        /** @var Config $config */
+        $config = $app->make('config');
+        $this->reject($context, $e, (bool) $config->get('app.debug'));
     }
 
     /**
@@ -69,6 +81,7 @@ final class ExchangeClient implements StoppableClient
      * Asked by Octane after a failure that may have left the application in a broken state: the loop
      * ends after the current exchange and the host starts the script afresh.
      */
+    #[\Override]
     public function stop(): void
     {
         $this->stopped = true;

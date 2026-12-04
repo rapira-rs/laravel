@@ -43,9 +43,9 @@ final readonly class ExchangeRequestFactory
             $files = $this->createFiles($source->body);
             $content = '';
         } else {
-            $post = $this->parseForm($source);
-            $files = [];
             $content = $source->body;
+            $post = $this->parseForm($source, $content);
+            $files = [];
         }
 
         $request = new SymfonyRequest(
@@ -129,7 +129,7 @@ final readonly class ExchangeRequestFactory
      *
      * @return array<array-key, mixed>
      */
-    private function parseForm(RapiraRequest $request): array
+    private function parseForm(RapiraRequest $request, string $body): array
     {
         if (!\in_array(\strtoupper($request->method), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return [];
@@ -140,7 +140,7 @@ final readonly class ExchangeRequestFactory
             return [];
         }
 
-        return $this->parseQuery($request->body);
+        return $this->parseQuery($body);
     }
 
     /**
