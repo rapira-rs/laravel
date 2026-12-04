@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.2](https://github.com/rapira-rs/laravel/compare/0.1.1...0.1.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* send dispatcher file responses on symfony/http-foundation 7.0 ([e44db98](https://github.com/rapira-rs/laravel/commit/e44db98801475da1608cb0234496e39d26d7f2d1)), closes [#9](https://github.com/rapira-rs/laravel/issues/9)
+
+
+### Documentation
+
+* add the Rapira logo and badges to the README ([c09ba1e](https://github.com/rapira-rs/laravel/commit/c09ba1e1d8a701ad1ac726e806a397dd71fdbfde))
+
+
+### Dependencies
+
+* allow rapira/contract ^0.10 ([2a6a47c](https://github.com/rapira-rs/laravel/commit/2a6a47c6f9e604a79be62775644a209442c00048))
+* require rapira/contract ^0.10 and rapira/testing ^0.1.9 ([ad3a1b2](https://github.com/rapira-rs/laravel/commit/ad3a1b2e595b494bbb96e3c332baa334b5aab68e))
+
+
+### Code Refactoring
+
+* satisfy Psalm without changing behaviour ([f7917de](https://github.com/rapira-rs/laravel/commit/f7917dea2a466cbf521e54acddb59915c65f6dd8))
+
 ## [0.1.1](https://github.com/rapira-rs/laravel/compare/0.1.0...0.1.1) (2026-10-06)
 
 
