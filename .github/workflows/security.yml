@@ -5,6 +5,15 @@ name: 🔐 Security analysis
 on:  # yamllint disable-line rule:truthy
   pull_request:
   push:
+    branches:
+      - 1.x
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   security-analysis:
@@ -12,21 +21,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       COMPOSER_ROOT_VERSION: '0.1.x-dev'
-    concurrency:
-      cancel-in-progress: true
-      group: security-analysis-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
     strategy:
       fail-fast: true
       matrix:
         os:
           - ubuntu-latest
         php-version:
-          - '8.4'
+          - '8.5'
         dependencies:
           - highest
     steps:
       - name: 📦 Check out the codebase
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 🛠️ Setup PHP
         uses: shivammathur/setup-php@v2
@@ -36,10 +44,10 @@ jobs:
           coverage: none
 
       - name: 🤖 Validate composer.json
-        run: composer validate --ansi
+        run: composer validate --ansi --strict
 
       - name: 📥 Install dependencies with composer
-        uses: ramsey/composer-install@v3
+        uses: ramsey/composer-install@v4
         with:
           dependency-versions: ${{ matrix.dependencies }}
 
