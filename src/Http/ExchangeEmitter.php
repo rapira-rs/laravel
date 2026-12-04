@@ -192,8 +192,11 @@ final class ExchangeEmitter
         $maxlen = self::fileState($response, 'maxlen');
         /** @var bool $deleteAfterSend */
         $deleteAfterSend = self::fileState($response, 'deleteFileAfterSend');
+        // Symfony 7.1 added in-memory temporary files; 7.0 has no such property.
         /** @var \SplTempFileObject|null $tempFile */
-        $tempFile = self::fileState($response, 'tempFileObject');
+        $tempFile = \property_exists(BinaryFileResponse::class, 'tempFileObject')
+            ? self::fileState($response, 'tempFileObject')
+            : null;
 
         // A temporary file has no path to hand over, and a file deleted after sending must outlive the
         // host's read of it: PHP streams both. So does everything `sendContent()` would not send a file for.
