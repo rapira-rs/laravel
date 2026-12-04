@@ -7,9 +7,11 @@ namespace Rapira\Laravel\Tests\Unit;
 use Illuminate\Http\Request;
 use Rapira\Http\FormField;
 use Rapira\Http\Multipart;
+use Rapira\Http\Request as RapiraRequest;
 use Rapira\Http\UploadedFile;
 use Rapira\Laravel\Http\ExchangeRequestFactory;
 use Rapira\Sdk\Testing\Double\Http\FakeExchange;
+use Rapira\UnixAddress;
 use Symfony\Component\HttpFoundation\File\UploadedFile as SymfonyUploadedFile;
 use Testo\Assert;
 use Testo\Test;
@@ -204,6 +206,27 @@ final class ExchangeRequestFactoryTest
         } finally {
             @\unlink($tmp);
         }
+    }
+
+    public function unixSocketPeerBecomesTheRemoteAddress(): void
+    {
+        $request = $this->create(new FakeExchange(new RapiraRequest(
+            method: 'GET',
+            uri: 'http://localhost/',
+            target: '/',
+            authority: 'localhost',
+            protocol: 'HTTP/1.1',
+            headers: [],
+            body: '',
+            remote: new UnixAddress('/run/rapira.sock'),
+            server: new UnixAddress('/run/rapira.sock'),
+            tls: null,
+            receivedAt: 1_700_000_000.25,
+        )));
+
+        Assert::same($request->server->get('REMOTE_ADDR'), '/run/rapira.sock');
+        Assert::false($request->server->has('REMOTE_PORT'));
+        Assert::false($request->server->has('SERVER_ADDR'));
     }
 
     private function create(FakeExchange $exchange): Request

@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Rapira\Laravel\Tests\Feature;
 
+use Rapira\Dispatcher;
+use Rapira\DispatcherInfo;
+use Rapira\Exception\ClosedException;
+use Rapira\Http\Multipart;
+use Rapira\Http\UploadedFile;
 use Rapira\Laravel\Runner;
 use Rapira\Mode;
 use Rapira\Sdk\Testing\Double\FakeRuntime;
 use Rapira\Sdk\Testing\Double\Http\FakeExchange;
 use Rapira\Sdk\Testing\Double\Http\FakeHttpDispatcher;
+use Rapira\Work;
 use Testo\Assert;
+use Testo\Expect;
 use Testo\Lifecycle\AfterTest;
 use Testo\Test;
 
@@ -201,6 +208,52 @@ final class DispatcherModeTest
         (new Runner(\dirname(__DIR__) . '/App'))->run();
 
         Assert::true($released);
+    }
+
+    public function exchangeThatCannotBecomeARequestIsAnsweredAndTheWorkerGoesOn(): void
+    {
+        $broken = FakeExchange::for('/', method: 'POST', body: new Multipart(
+            fields: [],
+            files: [new UploadedFile('avatar', 'me.png', 'image/png', [], '/nonexistent/upload', 5)],
+        ));
+        $next = FakeExchange::for('/');
+
+        $this->run($broken, $next);
+
+        Assert::same($broken->status, 500);
+        Assert::string($broken->getBody())->contains('does not exist');
+        Assert::same($next->getBody(), 'OK');
+    }
+
+    public function nonHttpDispatcherIsRefused(): void
+    {
+        $dispatcher = new class implements Dispatcher {
+            public function name(): string
+            {
+                return 'grpc';
+            }
+
+            public function tryReceive(): ?Work
+            {
+                return null;
+            }
+
+            public function receive(int $timeout = -1): Work
+            {
+                throw new ClosedException();
+            }
+
+            public function getInfo(): DispatcherInfo
+            {
+                throw new \LogicException('Not used.');
+            }
+        };
+        (new FakeRuntime(Mode::Dispatcher, $dispatcher))->install();
+
+        Expect::exception(\LogicException::class)
+            ->withMessage('Only the "http" dispatcher is supported, "grpc" was given.');
+
+        (new Runner(\dirname(__DIR__) . '/App'))->run();
     }
 
     private function run(FakeExchange ...$exchanges): FakeHttpDispatcher

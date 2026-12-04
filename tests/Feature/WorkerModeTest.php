@@ -107,6 +107,24 @@ final class WorkerModeTest
         Assert::same($data['headers']['x-custom'], 'value');
     }
 
+    public function requestThatCannotBeBuiltIsAnsweredAndTheWorkerGoesOn(): void
+    {
+        $runtime = (new FakeRuntime(Mode::Worker, captureOutput: true))
+            ->queue('POST', '/', files: ['avatar' => [
+                'name' => 'me.png',
+                'type' => 'image/png',
+                'tmp_name' => '/nonexistent/upload',
+                'error' => \UPLOAD_ERR_OK,
+                'size' => 5,
+            ]])
+            ->queue('GET', '/');
+
+        $this->run($runtime);
+
+        Assert::string($runtime->outputs[0])->contains('does not exist');
+        Assert::same($runtime->outputs[1], 'OK');
+    }
+
     public function classicModeServesOneRequestFromTheSuperglobals(): void
     {
         $runtime = new FakeRuntime(Mode::Classic);

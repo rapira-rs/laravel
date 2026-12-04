@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Testo\Assert;
+use Testo\Expect;
 use Testo\Lifecycle\AfterTest;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
@@ -238,6 +239,33 @@ final class ExchangeEmitterTest
         Assert::true($exchange->isFinalized());
     }
 
+    public function fileTheHostRefusesIsReadToItsEnd(): void
+    {
+        $exchange = new FakeExchange();
+        $exchange->refuseFiles = true;
+        $response = new BinaryFileResponse($this->file);
+        $response->prepare(Request::create('/'));
+
+        (new ExchangeEmitter(chunkSize: 5))->emit($exchange, $response);
+
+        Assert::same($exchange->status, 200);
+        Assert::same($exchange->chunks, ['01234', '56789', '']);
+        Assert::true($exchange->isFinalized());
+    }
+
+    public function failedFileRangeIsAnsweredByPhp(): void
+    {
+        $exchange = new FakeExchange();
+        $response = new BinaryFileResponse($this->file);
+        $response->prepare(Request::create('/', server: ['HTTP_RANGE' => 'bytes=20-30']));
+
+        (new ExchangeEmitter())->emit($exchange, $response);
+
+        Assert::same($exchange->status, 416);
+        Assert::same($exchange->sentFiles, []);
+        Assert::true($exchange->isFinalized());
+    }
+
     public function fileDeletedAfterSendIsReadByPhpFirst(): void
     {
         $exchange = new FakeExchange();
@@ -275,5 +303,19 @@ final class ExchangeEmitterTest
         }
 
         Assert::null($exchange->status);
+    }
+
+    public function zeroChunkSizeIsRejected(): void
+    {
+        Expect::exception(\InvalidArgumentException::class);
+
+        new ExchangeEmitter(chunkSize: 0);
+    }
+
+    public function zeroStreamBufferSizeIsRejected(): void
+    {
+        Expect::exception(\InvalidArgumentException::class);
+
+        new ExchangeEmitter(streamBufferSize: 0);
     }
 }
