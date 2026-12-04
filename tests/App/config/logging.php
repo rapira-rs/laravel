@@ -7,7 +7,7 @@ return [
     'channels' => [
         'null' => [
             'driver' => 'monolog',
-            'handler' => Monolog\Handler\NullHandler::class,
+            'handler' => \Monolog\Handler\NullHandler::class,
         ],
     ],
 ];

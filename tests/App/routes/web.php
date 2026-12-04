@@ -36,7 +36,7 @@ Route::get('/cookie', static fn() => response('cookie')->cookie('flavor', 'choco
 Route::get('/cookie/read', static fn(Request $request) => ['flavor' => $request->cookie('flavor')]);
 
 Route::get('/fail', static function (): never {
-    throw new RuntimeException('Route failure');
+    throw new \RuntimeException('Route failure');
 });
 
 Route::get('/echo-output', static function () {
@@ -52,7 +52,7 @@ Route::get('/stream', static fn() => response()->stream(static function (): void
 }, 200, ['X-Stream' => 'yes']));
 
 Route::get('/stream/fail', static fn() => response()->stream(static function (): never {
-    throw new RuntimeException('Stream failure');
+    throw new \RuntimeException('Stream failure');
 }));
 
 Route::get('/download', static fn() => response()->download(storage_path('app/download.txt'), 'file.txt'));
